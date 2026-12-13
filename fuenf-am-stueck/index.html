@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fünf am Stück</title>
+<meta name="claude:search" content="Ein Quiz-Spiel im Stil einer TV-Spielshow: Fünf einfach klingende, aber knifflige Fangfragen müssen hintereinander richtig beantwortet werden, bevor die Zeit abläuft. Jede falsche Antwort setzt die Serie auf null zurück. Spielbar allein mit Antwortknöpfen oder mit Moderator, der Richtig oder Falsch drückt. Rote Bühne mit fünf goldenen Lampen und Countdown.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#4a0812;--bg2:#2a040a;--ink:#fff6ea;--dim:#f3cfc4;--gold:#ffc62e;--ok:#3fe08a;--bad:#ff4d4d;--card:#14020599}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+ background:
+  radial-gradient(ellipse 60% 45% at 50% 0%,#ff9a6b55,transparent 70%),
+  radial-gradient(ellipse 30% 70% at 8% 10%,#ffd9a422,transparent 70%),
+  radial-gradient(ellipse 30% 70% at 92% 10%,#ffd9a422,transparent 70%),
+  repeating-linear-gradient(90deg,#0000 0 38px,#0000002a 38px 44px,#0000 44px 82px),
+  linear-gradient(var(--bg),var(--bg2));background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(32px,6vw,52px)/1.05 Anton,Impact,sans-serif;margin:0;color:var(--gold);text-shadow:0 0 24px #ffc62e66}
+.small{font-size:14px;color:var(--dim)}
+.ghost{background:#ffffff14;padding:0 16px;font-size:15px}
+.ghost:hover{background:#ffffff24}
+
+.lamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,18px);padding:0 2%}
+.lamp{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(26px,6vw,54px)/1 Anton,sans-serif;
+ color:#ffffff55;background:radial-gradient(circle at 35% 30%,#6a1a24,#2b0509 70%);border:4px solid #ffffff1f;
+ box-shadow:inset 0 -8px 18px #0008;transition:.25s}
+.lamp.on{color:#3a2400;background:radial-gradient(circle at 35% 30%,#fff3c0,var(--gold) 45%,#d48a00);border-color:#fff3c0;
+ box-shadow:0 0 30px #ffc62ecc,0 0 80px #ffc62e55}
+.lamp.cur{border-color:var(--ink);transform:scale(1.06)}
+.lamps.flash .lamp{background:radial-gradient(circle at 35% 30%,#ff9b9b,var(--bad) 50%,#8a0000);border-color:#ffb3b3;color:#fff}
+
+.clock{display:flex;align-items:center;gap:14px}
+.bar{flex:1;height:14px;border-radius:9px;background:#00000055;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);border-radius:9px;transform-origin:left}
+.bar.low i{background:var(--bad)}
+.secs{font:400 40px/1 Anton,sans-serif;width:2.6ch;text-align:end;font-variant-numeric:tabular-nums}
+
+.stage{background:var(--card);border:2px solid #ffffff1c;border-radius:26px;padding:clamp(20px,4vw,40px);min-height:300px;
+ display:grid;align-content:center;gap:24px;box-shadow:0 30px 60px #0007;backdrop-filter:blur(4px);position:relative}
+.qno{font-weight:800;color:var(--gold);font-size:15px}
+.q{font:800 clamp(26px,4.6vw,42px)/1.15 Archivo,sans-serif;margin:0;text-wrap:balance}
+.answer{background:#ffffff12;border-radius:14px;padding:12px 16px;font-size:18px}
+.answer b{color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row>button{flex:1 1 160px;font-size:20px;font-weight:800;padding:12px 18px;min-height:64px}
+.opt{background:#fff6ea;color:#2a040a}
+.opt:hover{background:#fff}
+.opt.right{background:var(--ok);color:#002812}
+.opt.wrong{background:var(--bad);color:#fff}
+.yes{background:var(--ok);color:#002812}
+.no{background:var(--bad);color:#fff}
+kbd{font:600 12px Archivo;background:#0003;border-radius:5px;padding:1px 6px;margin-inline-start:8px;vertical-align:2px}
+.opt kbd{background:#2a040a1c}
+
+.overlay{position:fixed;inset:0;background:#1a0205e6;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.overlay[hidden]{display:none}
+.panel{max-width:620px;width:100%;display:grid;gap:18px;background:#3a0710;border:2px solid #ffffff22;border-radius:24px;padding:clamp(20px,4vw,34px);box-shadow:0 30px 80px #000a}
+.panel h2{font:400 clamp(32px,6vw,48px)/1.05 Anton,sans-serif;margin:0;color:var(--gold)}
+.panel p{margin:0}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.choice button{background:#ffffff12;padding:12px;text-align:start;border:2px solid transparent}
+.choice button[aria-pressed=true]{border-color:var(--gold);background:#ffc62e22}
+.choice b{display:block}
+.choice span{font-size:14px;color:var(--dim)}
+.go{background:var(--gold);color:#2a1700;font:400 26px/1 Anton,sans-serif;letter-spacing:.02em;min-height:64px}
+.go:hover{filter:brightness(1.08)}
+.label{font-weight:800;font-size:15px}
+textarea{width:100%;min-height:140px;font:15px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid #ffffff22;background:#00000044;color:var(--ink);padding:10px}
+.big{font:400 clamp(60px,14vw,110px)/1 Anton,sans-serif;color:var(--gold);text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.stats div{background:#ffffff10;border-radius:14px;padding:10px}
+.stats b{display:block;font:400 30px/1.1 Anton,sans-serif}
+.stats span{font-size:13px;color:var(--dim)}
+details summary{cursor:pointer;font-weight:800}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <h1>Fünf am Stück</h1>
+  <div class="row" style="flex:none">
+   <button class="ghost" id="menuBtn" type="button">Menü</button>
+  </div>
+ </header>
+
+ <div class="lamps" id="lamps" aria-label="Serie"></div>
+
+ <div class="clock">
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <div class="secs" id="secs" aria-live="off">60</div>
+ </div>
+
+ <section class="stage" id="stage" aria-live="polite">
+  <div class="qno" id="qno">Bereit?</div>
+  <p class="q" id="q">Fünf Fragen, die einfach klingen. Hintereinander richtig. Ein Fehler – und alles beginnt von vorn.</p>
+  <div id="extra"></div>
+  <div class="row" id="controls"></div>
+ </section>
+ <p class="small" id="hint"></p>
+</main>
+
+<div class="overlay" id="startOv">
+ <div class="panel">
+  <h2>Fünf am Stück</h2>
+  <p>Beantworte <b>fünf Fragen hintereinander</b> richtig, bevor die Uhr abläuft. Jede falsche Antwort löscht alle Lampen – dann geht's bei Frage 1 weiter, mit neuen Fragen. Die Fragen klingen leicht – sind es aber nicht. Vorsicht vor Fangfragen!</p>
+  <div>
+   <div class="label">Spielmodus</div>
+   <div class="choice" id="modeSel">
+    <button type="button" data-v="solo" aria-pressed="true"><b>Solo</b><span>Drei Antworten zur Auswahl, du klickst.</span></button>
+    <button type="button" data-v="host" aria-pressed="false"><b>Mit Moderator</b><span>Kandidat antwortet laut, Moderator drückt Richtig oder Falsch.</span></button>
+   </div>
+  </div>
+  <div>
+   <div class="label">Zeit</div>
+   <div class="choice" id="timeSel">
+    <button type="button" data-v="30" aria-pressed="false"><b>30 Sek.</b><span>Für Profis</span></button>
+    <button type="button" data-v="60" aria-pressed="true"><b>60 Sek.</b><span>Wie im Fernsehen</span></button>
+    <button type="button" data-v="90" aria-pressed="false"><b>90 Sek.</b><span>Entspannt</span></button>
+   </div>
+  </div>
+  <details>
+   <summary>Eigene Fragen hinzufügen</summary>
+   <p class="small" style="margin:8px 0">Eine Frage pro Zeile: <code>Frage | Richtige Antwort | Falsch 1 | Falsch 2</code>. Wird in diesem Browser gespeichert.</p>
+   <textarea id="custom" placeholder="Wie viele Beine hat ein Hase? | 4 | 2 | 6"></textarea>
+   <p class="small" id="customInfo" style="margin-top:6px"></p>
+  </details>
+  <button class="go" id="startBtn" type="button">Los geht's</button>
+ </div>
+</div>
+
+<div class="overlay" id="endOv" hidden>
+ <div class="panel" style="text-align:center">
+  <div class="big" id="endBig">5 / 5</div>
+  <h2 id="endTitle">Geschafft!</h2>
+  <p id="endText"></p>
+  <div class="stats">
+   <div><b id="stQ">0</b><span>Fragen gestellt</span></div>
+   <div><b id="stR">0</b><span>richtig</span></div>
+   <div><b id="stT">0</b><span>Sekunden übrig</span></div>
+  </div>
+  <div class="row">
+   <button class="go" id="againBtn" type="button">Nochmal</button>
+   <button class="ghost" id="toMenuBtn" type="button">Menü</button>
+  </div>
+ </div>
+</div>
+
+<script>
+{
+const BASE = [
+["Wie viele Monate haben 28 Tage?", "12", "1", "2"],
+["Was ist schwerer: ein Kilo Federn oder ein Kilo Eisen?", "Gleich schwer", "Eisen", "Federn"],
+["Welche Farbe hat die „Blackbox“ im Flugzeug?", "Orange", "Schwarz", "Grau"],
+["Was ist die Hauptstadt von Australien?", "Canberra", "Sydney", "Melbourne"],
+["Was ist die Hauptstadt der Türkei?", "Ankara", "Istanbul", "Izmir"],
+["Was ist die Hauptstadt von Kanada?", "Ottawa", "Toronto", "Montreal"],
+["Was ist die Hauptstadt von Neuseeland?", "Wellington", "Auckland", "Christchurch"],
+["Was ist die Hauptstadt von Brasilien?", "Brasília", "Rio de Janeiro", "São Paulo"],
+["Was ist die Hauptstadt von Marokko?", "Rabat", "Casablanca", "Marrakesch"],
+["Was ist die Hauptstadt von Nigeria?", "Abuja", "Lagos", "Kano"],
+["Was ist die Hauptstadt von Vietnam?", "Hanoi", "Ho-Chi-Minh-Stadt", "Da Nang"],
+["Wie viele Jahre dauerte der Hundertjährige Krieg?", "116", "100", "99"],
+["Aus welchem Land kommen Panamahüte ursprünglich?", "Ecuador", "Panama", "Kolumbien"],
+["Nach welchen Tieren sind die Kanarischen Inseln benannt?", "Hunde", "Kanarienvögel", "Ziegen"],
+["In welchem Monat fand die russische Oktoberrevolution nach heutigem Kalender statt?", "November", "Oktober", "September"],
+["Wie viele Herzen hat ein Oktopus?", "3", "1", "2"],
+["Welche Farbe hat die Haut eines Eisbären?", "Schwarz", "Weiß", "Rosa"],
+["Welche Farbe haben Flamingo-Küken?", "Grau", "Rosa", "Orange"],
+["Wie viele Knochen hat ein Hai?", "0", "206", "über 300"],
+["Wie viele offizielle Zeitzonen hat China?", "1", "5", "3"],
+["Welcher Planet ist der heißeste in unserem Sonnensystem?", "Venus", "Merkur", "Mars"],
+["Wie viele Monde hat die Venus?", "0", "1", "2"],
+["Welches ist das größte Organ des Menschen?", "Haut", "Leber", "Lunge"],
+["Welches ist der kleinste Knochen im menschlichen Körper?", "Steigbügel", "Kleiner Zeh", "Steißbein"],
+["Welches Land hat die meisten Zeitzonen (mit Überseegebieten)?", "Frankreich", "Russland", "USA"],
+["Wie viele Streifen hat die Flagge der USA?", "13", "50", "12"],
+["Welcher Kontinent hat die meisten Länder?", "Afrika", "Asien", "Europa"],
+["Welches ist die größte Wüste der Welt?", "Antarktis", "Sahara", "Gobi"],
+["Welches ist der längste Fluss Europas?", "Wolga", "Donau", "Rhein"],
+["Wie viele Spieler einer Handballmannschaft stehen auf dem Feld?", "7", "6", "11"],
+["Wie viele Augen hat ein Spielwürfel insgesamt?", "21", "18", "36"],
+["Wie viele Tasten hat ein normales Klavier?", "88", "76", "96"],
+["Wie viele Quadrate jeder Größe gibt es auf einem Schachbrett?", "204", "64", "128"],
+["Was ergibt 30 geteilt durch ein Halb plus 10?", "70", "25", "20"],
+["Du überholst beim Rennen den Zweiten. Auf welchem Platz bist du jetzt?", "Zweiter", "Erster", "Dritter"],
+["Schläger und Ball kosten zusammen 1,10 €. Der Schläger kostet 1 € mehr als der Ball. Was kostet der Ball?", "5 Cent", "10 Cent", "1 Cent"],
+["Wie viele Tiere jeder Art nahm Mose mit auf die Arche?", "Keine – das war Noah", "2", "7"],
+["Wie viele Nachbarländer hat Deutschland?", "9", "8", "10"],
+["Welches chemische Element hat das Symbol K?", "Kalium", "Kalzium", "Kohlenstoff"],
+["Welches chemische Symbol hat Gold?", "Au", "Go", "Ag"],
+["Welches Gas kommt in der Luft am häufigsten vor?", "Stickstoff", "Sauerstoff", "Kohlendioxid"],
+["Wie lange braucht das Sonnenlicht ungefähr bis zur Erde?", "8 Minuten", "8 Sekunden", "8 Stunden"],
+["In welchem Jahr wurde die Berliner Mauer gebaut?", "1961", "1949", "1953"],
+["Woraus besteht die Mine eines Bleistifts?", "Graphit und Ton", "Blei", "Kohle"],
+["Was ist eine Erdnuss botanisch gesehen?", "Hülsenfrucht", "Nuss", "Beere"],
+["Was ist eine Banane botanisch gesehen?", "Beere", "Steinfrucht", "Nuss"],
+["Was ist eine Erdbeere botanisch gesehen?", "Sammelnussfrucht", "Beere", "Steinfrucht"],
+["Aus welchem Land stammt die Kiwi-Frucht ursprünglich?", "China", "Neuseeland", "Australien"],
+["Wie viele Mägen (Kammern) hat eine Kuh?", "4", "1", "3"],
+["Wie viele Knochen hat ein erwachsener Mensch?", "206", "186", "256"],
+["Wie viele Sterne hat die Flagge der EU?", "12", "27", "15"],
+["Wie viele Minuten hat ein Tag?", "1440", "1240", "2400"],
+["Wie viele Sekunden hat eine Stunde?", "3600", "360", "6000"],
+["Was ist 2 + 2 × 2?", "6", "8", "4"],
+["Was ist 7 + 7 : 7 + 7 × 7 − 7?", "50", "56", "49"],
+["Wie viele Kanten hat ein Würfel?", "12", "8", "6"],
+["Welche Sprache hat die meisten Muttersprachler?", "Chinesisch", "Englisch", "Spanisch"],
+["Welches ist das kleinste Land der Welt?", "Vatikanstadt", "Monaco", "San Marino"],
+["Wer war der zweite Mensch auf dem Mond?", "Buzz Aldrin", "Michael Collins", "Juri Gagarin"],
+["Welcher Fluss fließt durch Prag?", "Moldau", "Elbe", "Donau"],
+["Welches ist das schnellste Tier der Welt?", "Wanderfalke", "Gepard", "Schwertfisch"],
+["Wie viele Beine hat ein Flusskrebs?", "10", "8", "6"],
+["Wie viele Spieler eines Volleyballteams stehen auf dem Feld?", "6", "5", "7"],
+["Wie lang ist ein Marathon?", "42,195 km", "40 km", "42 km"],
+["Welches Land wurde erster Fußball-Weltmeister?", "Uruguay", "Brasilien", "Italien"],
+["Wie oft wurden die deutschen Männer Fußball-Weltmeister?", "4", "3", "5"],
+["Wie viele Ecken hat ein Stoppschild?", "8", "6", "10"],
+["Was ist auf der deutschen 1-Euro-Münze zu sehen?", "Adler", "Brandenburger Tor", "Eichenzweig"],
+["Wie viele Quadratmeter hat ein Hektar?", "10.000", "1.000", "100.000"],
+["Welche Blutgruppe gilt als Universalspender?", "0 negativ", "AB positiv", "A negativ"],
+["Welches Vitamin bildet der Körper mithilfe von Sonnenlicht?", "Vitamin D", "Vitamin C", "Vitamin B12"],
+["Welches Säugetier legt Eier?", "Schnabeltier", "Känguru", "Koala"],
+["In welchem Museum hängt die Mona Lisa?", "Louvre", "Uffizien", "Prado"],
+["Welches Land schenkte den USA die Freiheitsstatue?", "Frankreich", "England", "Spanien"],
+["Wie viele Spieler eines Eishockeyteams stehen auf dem Eis (mit Torwart)?", "6", "5", "7"],
+["In welcher Einheit misst man elektrischen Widerstand?", "Ohm", "Volt", "Watt"],
+["Wie viele Kilometer ist eine Meile ungefähr?", "1,6", "1,2", "2,0"],
+["Welches Land hat die meisten Einwohner?", "Indien", "China", "USA"],
+["Welche Sprache spricht man in Brasilien?", "Portugiesisch", "Spanisch", "Brasilianisch"],
+["Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", "26", "24", "28"],
+["Welcher Fluss fließt durch Wien?", "Donau", "Inn", "Rhein"],
+["Aus welchem Material ist ein „Silberpapier“ meistens?", "Aluminium", "Silber", "Zinn"],
+["Welches Tier ist ein Seepferdchen?", "Fisch", "Säugetier", "Weichtier"],
+["Welches Tier ist ein Wal?", "Säugetier", "Fisch", "Reptil"],
+["Wie viele Stunden hat eine Woche?", "168", "144", "184"]
+];
+
+const $ = id => document.getElementById(id);
+const S = {mode:'solo', time:60};
+let pool=[], used=new Set(), streak=0, asked=0, right=0, cur=null, t0=0, left=0, raf=0, running=false, locked=false;
+
+function store(k,v){try{v===undefined?0:localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}}
+const saved = store('f5-custom'); if(saved) $('custom').value = saved;
+try{const p=JSON.parse(localStorage.getItem('f5-prefs')||'{}'); if(p.mode)S.mode=p.mode; if(p.time)S.time=p.time}catch(e){}
+
+function parseCustom(){
+  return $('custom').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a.length>=2&&a[0]&&a[1]);
+}
+function customInfo(){const n=parseCustom().length; $('customInfo').textContent = n? n+' eigene Frage'+(n>1?'n':'')+' erkannt.' : '';}
+$('custom').addEventListener('input',()=>{store('f5-custom',$('custom').value);customInfo()});
+customInfo();
+
+function pick(group,val){for(const b of $(group).children)b.setAttribute('aria-pressed',b.dataset.v==String(val))}
+function bindChoice(group,key,num){
+  $(group).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=num?+b.dataset.v:b.dataset.v;pick(group,S[key]);store('f5-prefs',JSON.stringify(S))});
+  pick(group,S[key]);
+}
+bindChoice('modeSel','mode');bindChoice('timeSel','time',true);
+
+// audio
+let ac=null;
+function beep(freqs,dur=.12,type='sine'){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+      const s=ac.currentTime+i*dur;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+dur);
+      o.connect(g).connect(ac.destination);o.start(s);o.stop(s+dur+.02)})}catch(e){}
+}
+
+function lamps(flash){
+  $('lamps').innerHTML=[1,2,3,4,5].map(i=>`<div class="lamp${i<=streak?' on':''}${running&&i===streak+1?' cur':''}">${i}</div>`).join('');
+  $('lamps').classList.toggle('flash',!!flash);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function nextQ(){
+  let avail=pool.filter((_,i)=>!used.has(i));
+  if(!avail.length){used.clear();avail=pool}
+  const i=pool.indexOf(avail[Math.random()*avail.length|0]); used.add(i);
+  const [q,a,...w]=pool[i]; cur={q,a,w:w.filter(Boolean)}; asked++; locked=false;
+  $('qno').textContent='Frage '+(streak+1)+' von 5';
+  $('q').textContent=q;
+  if(S.mode==='solo'){
+    let opts=cur.w.slice(0,2); while(opts.length<2)opts.push('—');
+    opts=shuffle([a,...opts]);
+    $('extra').innerHTML='';
+    $('controls').innerHTML=opts.map((o,k)=>`<button type="button" class="opt" data-a="${esc(o)}">${esc(o)}<kbd>${k+1}</kbd></button>`).join('');
+    $('hint').textContent='Tipp: Tasten 1, 2, 3 zum Antworten.';
+  }else{
+    $('extra').innerHTML=`<div class="answer">Antwort (nur für den Moderator): <b>${esc(a)}</b></div>`;
+    $('controls').innerHTML=`<button type="button" class="yes" data-r="1">Richtig<kbd>R</kbd></button><button type="button" class="no" data-r="0">Falsch<kbd>F</kbd></button>`;
+    $('hint').textContent='Kandidat antwortet laut. Moderator: Taste R für richtig, F für falsch.';
+  }
+  lamps();
+}
+
+function judge(ok,btn){
+  if(!running||locked)return; locked=true;
+  if(ok){right++;streak++;beep([660,990],.09);
+    if(btn)btn.classList.add('right');
+    lamps();
+    if(streak>=5)return setTimeout(()=>end(true),450);
+    setTimeout(nextQ,S.mode==='solo'?380:120);
+  }else{
+    beep([220,160],.18,'sawtooth');
+    if(btn){btn.classList.add('wrong');for(const b of $('controls').children)if(b.dataset.a===cur.a)b.classList.add('right')}
+    streak=0;lamps(true);$('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake');
+    setTimeout(()=>{lamps();running&&nextQ()},S.mode==='solo'?900:450);
+  }
+}
+
+$('controls').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r!==undefined)judge(b.dataset.r==='1');
+  else judge(b.dataset.a===cur.a,b);
+});
+document.addEventListener('keydown',e=>{
+  if(!running||e.target.tagName==='TEXTAREA')return;
+  const k=e.key.toLowerCase();
+  if(S.mode==='solo'&&'123'.includes(k)&&k){const b=$('controls').children[+k-1];b&&b.click()}
+  if(S.mode==='host'){if(k==='r'||k==='arrowright')judge(true);if(k==='f'||k==='arrowleft')judge(false)}
+});
+
+function tick(){
+  if(!running)return;
+  left=Math.max(0,S.time-(performance.now()-t0)/1000);
+  $('secs').textContent=Math.ceil(left);
+  $('barFill').style.transform=`scaleX(${left/S.time})`;
+  $('bar').classList.toggle('low',left<=10);
+  if(left<=0)return end(false);
+  if(left<=5&&Math.ceil(left)!==tick.last){tick.last=Math.ceil(left);beep([880],.05,'square')}
+  raf=requestAnimationFrame(tick);
+}
+
+function start(){
+  const custom=parseCustom();
+  pool=[...BASE,...custom]; used.clear();
+  streak=0;asked=0;right=0;running=true;tick.last=0;
+  $('startOv').hidden=true;$('endOv').hidden=true;
+  beep([523,659,784],.1);
+  nextQ();
+  t0=performance.now();cancelAnimationFrame(raf);tick();
+}
+function end(won){
+  running=false;cancelAnimationFrame(raf);lamps();
+  $('endBig').textContent=streak+' / 5';
+  $('endTitle').textContent=won?'Geschafft!':'Zeit abgelaufen';
+  $('endText').textContent=won
+    ?`Fünf am Stück – mit ${Math.ceil(left)} Sekunden Vorsprung.`
+    :`Die Uhr war schneller. Am Ende standen ${streak} von 5 Lampen.`;
+  $('stQ').textContent=asked;$('stR').textContent=right;$('stT').textContent=won?Math.ceil(left):0;
+  if(won)beep([523,659,784,1047],.14);else beep([392,330,262],.22,'triangle');
+  $('controls').innerHTML='';$('extra').innerHTML='';
+  $('endOv').hidden=false;$('againBtn').focus();
+}
+function menu(){running=false;cancelAnimationFrame(raf);$('endOv').hidden=true;$('startOv').hidden=false;$('startBtn').focus();
+  $('secs').textContent=S.time;$('barFill').style.transform='scaleX(1)';$('bar').classList.remove('low');streak=0;lamps()}
+
+$('startBtn').addEventListener('click',start);
+$('againBtn').addEventListener('click',start);
+$('toMenuBtn').addEventListener('click',menu);
+$('menuBtn').addEventListener('click',menu);
+$('secs').textContent=S.time;
+lamps();
+}
+</script>
+</body>
+</html>
